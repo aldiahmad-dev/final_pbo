@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang Belanja - SubTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* ========================================================
+           1. BASE STYLE (LIGHT MODE / SEMULA)
+           ======================================================== */
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .navbar-custom {
+            background-color: #ffffff;
+            border-bottom: 1px solid #dee2e6;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .card-custom {
+            background-color: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 16px;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .card-bundle-item {
+            background-color: #fffbeb;
+            border: 1px solid #fef3c7;
+            border-radius: 12px;
+            transition: all 0.2s;
+        }
+        .text-muted-custom {
+            color: #6c757d !important;
+        }
+        .price-text {
+            color: #198754;
+            font-weight: 700;
+        }
+
+        /* ========================================================
+           2. DYNAMIC DARK MODE COMPONENT
+           ======================================================== */
+        body.dark-theme {
+            background-color: #0b111e;
+            color: #ffffff;
+        }
+        body.dark-theme .navbar-custom {
+            background-color: #0d1527;
+            border-bottom: 1px solid #1e293b;
+        }
+        body.dark-theme .card-custom {
+            background-color: #111a2e;
+            border: 1px solid #1e293b;
+        }
+        body.dark-theme .card-bundle-item {
+            background-color: #17233f;
+            border: 1px solid #2d3d66;
+        }
+        body.dark-theme .text-white-toggle {
+            color: #ffffff !important;
+        }
+        body.dark-theme .text-muted-custom {
+            color: #94a3b8 !important;
+        }
+        body.dark-theme .price-text {
+            color: #38bdf8;
+        }
+
+        /* MODAL STYLING FOR DARK MODE */
+        body.dark-theme .modal-content-custom {
+            background-color: #111a2e !important;
+            border: 1px solid #1e293b !important;
+            color: #ffffff !important;
+        }
+        body.dark-theme .modal-title, body.dark-theme .text-dark {
+            color: #ffffff !important;
+        }
+
+        /* DESAIN STRUK PRINT */
+        .receipt-paper {
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border-radius: 12px;
+            padding: 24px;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            border: 2px dashed #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-custom py-3 mb-4 shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="navbar-brand d-flex align-items-center fw-bold gap-2 text-primary" th:href="@{/my-subscriptions}">
+                <i class="fa-solid fa-layer-group"></i> <span class="text-white-toggle text-dark">SubTracker</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <a th:href="@{/my-subscriptions}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-white-toggle">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
+                </a>
+                <span class="text-muted-custom small">User: <strong class="text-white-toggle text-dark" th:text="${username}">user</strong></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row g-4">
+            
+            <div class="col-lg-8">
+                <div class="card-custom p-4 shadow-sm">
+                    <h5 class="fw-bold mb-4 text-white-toggle text-dark d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-cart-shopping text-primary"></i> 
+                        Daftar Belanjaan (<span th:text="${cartCount}">0</span>)
+                    </h5>
+
+                    <div th:if="${#lists.isEmpty(cartProducts) && #lists.isEmpty(cartBundles)}" class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="fa-solid fa-basket-shopping text-muted-custom" style="font-size: 4rem; opacity: 0.5;"></i>
+                        </div>
+                        <h6 class="fw-bold text-white-toggle text-dark fs-5">Keranjang Anda Kosong</h6>
+                        <p class="text-muted-custom small mb-4">Anda belum menambahkan layanan atau paket promo apapun.</p>
+                        <a th:href="@{/my-subscriptions}" class="btn btn-primary rounded-pill px-4 btn-sm fw-semibold">Cari Layanan Sekarang</a>
+                    </div>
+
+                    <div th:unless="${#lists.isEmpty(cartProducts) && #lists.isEmpty(cartBundles)}">
+                        
+                        <div th:each="product : ${cartProducts}" class="card-bundle-item data-cart-item p-3 mb-3 d-flex align-items-center justify-content-between shadow-sm" style="background-color: rgba(13, 110, 253, 0.03); border: 1px solid rgba(13, 110, 253, 0.1);">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-white rounded p-2 d-flex align-items-center justify-content-center border" style="width: 50px; height: 50px;">
+                                    <img th:src="${product.imageUrl}" class="item-img-src" src="" alt="App" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-white-toggle text-dark mb-1 item-name-text" th:text="${product.provider_name != null ? product.provider_name : product.name}">Nama Provider</h6>
+                                    <span class="badge bg-primary text-white px-2 py-1 small item-meta-text" style="font-size: 0.7rem;" th:text="${product.level}">Premium</span>
+                                    <input type="hidden" class="hidden-duration" th:value="${product.duration}">
+                                    <input type="hidden" class="hidden-level" th:value="${product.level}">
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-4">
+                                <span class="price-text item-price-val" th:data-raw-price="${product.price}" th:text="'Rp ' + ${#numbers.formatInteger(product.price, 3, 'POINT')}">Rp 0</span>
+                                <a th:href="@{/cart/remove/product/{id}(id=${product.id})}" class="text-decoration-none">
+                                    <i class="fa-solid fa-trash-can text-danger fs-5"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div th:each="bundle, iterStat : ${cartBundles}" class="card-bundle-item data-cart-item p-3 mb-3 d-flex align-items-center justify-content-between shadow-sm" style="border-left: 4px solid #f59e0b;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded p-2 d-flex align-items-center justify-content-center text-warning" style="width: 50px; height: 50px; background-color: rgba(245, 158, 11, 0.15);">
+                                    <i class="fa-solid fa-box-open fs-4"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-white-toggle text-dark mb-1 item-name-text" th:text="${bundle.name}">Nama Paket Bundling</h6>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-warning text-dark px-2 py-1 fw-semibold item-meta-text" style="font-size: 0.7rem;">Paket Hemat Combo</span>
+                                        <span class="text-muted-custom small" style="font-size: 0.75rem;"><i class="fa-regular fa-clock me-1"></i> 30 Hari</span>
+                                    </div>
+                                    <input type="hidden" class="hidden-duration" value="30">
+                                    <input type="hidden" class="hidden-level" value="Combo">
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-4">
+                                <span class="price-text item-price-val" th:data-raw-price="${bundle.price}" th:text="'Rp ' + ${#numbers.formatInteger(bundle.price, 3, 'POINT')}">Rp 0</span>
+                                <a th:href="@{/cart/remove/bundle/{id}(id=${bundle.id})}" class="text-decoration-none">
+                                    <i class="fa-solid fa-trash-can text-danger fs-5"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card-custom p-4 shadow-sm">
+                    <h6 class="fw-bold text-muted-custom border-bottom pb-3 mb-3 text-uppercase" style="font-size: 0.75rem;">
+                        Ringkasan Pembayaran
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="text-muted-custom">Total Tagihan</span>
+                        <h4 class="fw-bold text-success mb-0" id="grand-total-display" th:data-total="${totalPrice}" th:text="'Rp ' + ${#numbers.formatInteger(totalPrice != null ? totalPrice : 0, 3, 'POINT')}">Rp 0</h4>
+                    </div>
+                    
+                    <div th:if="${totalPrice > 0}">
+                        <button type="button" onclick="openCartCheckoutModal()" class="btn btn-success w-100 rounded-pill py-2 fw-bold mb-3">
+                            Lanjut ke Pembayaran <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+                    
+                    <a th:href="@{/my-subscriptions}" class="btn btn-outline-secondary w-100 rounded-pill py-2 btn-sm fw-semibold text-white-toggle">
+                        <i class="fa-solid fa-plus me-1"></i> Tambah Layanan Lain
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-content-custom shadow-lg">
+                <div class="modal-header border-0 pb-0 position-relative">
+                    <h5 class="modal-title fw-bold text-center w-100">Pilih Metode Pembayaran</h5>
+                    <button type="button" class="btn-close position-absolute end-0 me-3" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body px-4 text-center">
+                    <div class="p-3 mb-3 text-start rounded-3" style="background-color: rgba(0,0,0,0.03); border: 1px solid rgba(0,0,0,0.08);">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-primary text-white rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="fa-solid fa-basket-shopping"></i>
+                            </div>
+                            <div>
+                                <strong id="modal-checkout-title" class="d-block text-dark">Checkout Layanan</strong>
+                                <span id="modal-checkout-meta" class="text-secondary small">Detail Transaksi</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 mb-3 text-start rounded-3 d-flex justify-content-between align-items-center" style="background-color: rgba(13, 110, 253, 0.05); border: 2px solid #0d6efd;">
+                        <div class="d-flex align-items-center gap-3">
+                            <i class="fa-solid fa-qrcode text-primary fs-4"></i>
+                            <div>
+                                <strong class="d-block text-dark">QRIS Gateway</strong>
+                                <span class="text-secondary small">Gopay, OVO, Dana, LinkAja</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-circle-check text-primary fs-5"></i>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-4 my-3 mx-auto shadow-sm" style="max-width: 210px;">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=SubTrackerCartPaymentConfirm" alt="QRIS" class="img-fluid">
+                        <span class="text-dark small d-block mt-2 fw-semibold" style="font-size: 0.75rem;"><i class="fa-solid fa-expand me-1"></i> Scan QRIS untuk membayar</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-10">
+                        <span class="text-secondary">Total Pembayaran:</span>
+                        <h4 id="modal-checkout-price" class="fw-bold text-success mb-0">Rp 0</h4>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <form th:action="@{/subscription/confirm}" method="POST" class="w-100" onsubmit="confirmCartPaymentSilently(event, this)">
+                        <input type="hidden" id="form-image" name="imageUrl" value="">
+                        <input type="hidden" id="form-name" name="name" value="">
+                        <input type="hidden" id="form-price" name="price" value="">
+                        <input type="hidden" id="form-duration" name="duration" value="">
+                        <input type="hidden" id="form-level" name="level" value="">
+                        <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold">
+                            KONFIRMASI PEMBAYARAN
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="receiptModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+            <div class="modal-content modal-content-custom shadow-lg">
+                <div class="modal-body p-4">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle mb-2" style="width: 52px; height: 52px; font-size: 1.5rem;">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <h4 class="fw-bold mb-1 text-dark">PEMBAYARAN SUKSES!</h4>
+                        <p class="text-secondary small mb-0">SubTracker Official Payment Receipt</p>
+                    </div>
+                    
+                    <div id="print-area" class="receipt-paper shadow-sm">
+                        <div class="text-center border-bottom pb-3 mb-3" style="border-style: dashed !important; border-color: #cbd5e1 !important;">
+                            <h3 style="font-weight: 800; letter-spacing: 0.5px; margin-bottom: 2px; color: #0f172a;">SUBTRACKER</h3>
+                            <p style="color: #475569; font-size: 0.85rem; font-weight: 500; margin-bottom: 0;">Katalog & Manajemen Berlangganan</p>
+                        </div>
+                        
+                        <div style="font-size: 0.95rem; line-height: 1.8; color: #1e293b; font-weight: 500;">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span style="color: #475569;">No. Invoice:</span>
+                                <strong id="rcpt-inv" style="color: #0f172a; font-weight: 700;">-</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span style="color: #475569;">Tanggal:</span>
+                                <span id="rcpt-date" style="color: #0f172a; font-weight: 600;">-</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span style="color: #475569;">Metode:</span>
+                                <span style="color: #0f172a; font-weight: 600;">QRIS (Selesai)</span>
+                            </div>
+                            
+                            <div class="border-top pt-3" style="border-style: dashed !important; border-color: #cbd5e1 !important;">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong id="rcpt-item-name" style="color: #0f172a; font-size: 1rem; font-weight: 700;">Nama Produk</strong>
+                                        <div id="rcpt-item-meta" style="color: #475569; font-size: 0.85rem; font-weight: 500; margin-top: 1px;">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between border-top mt-4 pt-3" style="border-style: dashed !important; border-color: #cbd5e1 !important; font-size: 1.1rem;">
+                                <strong style="color: #0f172a; font-weight: 800;">TOTAL BAYAR:</strong>
+                                <strong id="rcpt-item-price" style="color: #198754; font-weight: 800; font-size: 1.15rem;">Rp 0</strong>
+                            </div>
+                        </div>
+
+                        <div class="text-center border-top mt-4 pt-3" style="border-style: dashed !important; border-color: #cbd5e1 !important; color: #334155; font-size: 0.8rem; font-weight: 600; line-height: 1.4;">
+                            SUKSES - AKSES PREMIUM AKTIF<br>
+                            <span style="color: #64748b; font-weight: 500; font-size: 0.75rem;">Simpan struk ini sebagai bukti pembayaran sah.</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" onclick="downloadCartReceiptPDF()" class="btn btn-primary rounded-pill py-2.5 px-3 flex-fill fw-bold d-flex align-items-center justify-content-center gap-2" style="font-size: 0.9rem;">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF
+                        </button>
+                        <button type="button" onclick="cleanCartAndRedirect()" class="btn btn-secondary rounded-pill py-2.5 px-3 flex-fill fw-bold d-flex align-items-center justify-content-center gap-2" style="font-size: 0.9rem; background-color: #64748b; border-color: #64748b;">
+                            <i class="fa-solid fa-layer-group"></i> Kelola Langganan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let pdfFileName = "Struk_Pembayaran";
+
+        // Fitur Dark Mode
+        document.addEventListener("DOMContentLoaded", function () {
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
+        });
+
+        // Buka Modal & Parsing Data Keranjang Belanjaan
+        function openCartCheckoutModal() {
+            const cartItems = document.querySelectorAll('.data-cart-item');
+            if(cartItems.length === 0) return;
+
+            let finalName = "";
+            let finalImage = "https://via.placeholder.com/100?text=SubTracker";
+            let finalDuration = "30";
+            let finalLevel = "Premium";
+            
+            const firstItem = cartItems[0];
+            const firstName = firstItem.querySelector('.item-name-text').innerText;
+            
+            if(cartItems.length === 1) {
+                finalName = firstName;
+                const imgEl = firstItem.querySelector('.item-img-src');
+                if(imgEl) finalImage = imgEl.src;
+                finalDuration = firstItem.querySelector('.hidden-duration').value;
+                finalLevel = firstItem.querySelector('.hidden-level').value;
+            } else {
+                finalName = firstName + " & " + (cartItems.length - 1) + " Layanan Lain";
+                finalLevel = "Combo Multi";
+                finalDuration = "30";
+            }
+
+            const rawPrice = document.getElementById('grand-total-display').getAttribute('data-total');
+            const formattedPrice = document.getElementById('grand-total-display').innerText;
+
+            pdfFileName = "Struk_SubTracker_" + finalName.replace(/\s+/g, '_');
+
+            document.getElementById('modal-checkout-title').innerText = finalName;
+            document.getElementById('modal-checkout-meta').innerText = finalLevel + " - " + finalDuration + " Hari";
+            document.getElementById('modal-checkout-price').innerText = formattedPrice;
+
+            document.getElementById('form-name').value = finalName;
+            document.getElementById('form-image').value = finalImage;
+            document.getElementById('form-price').value = rawPrice;
+            document.getElementById('form-duration').value = finalDuration;
+            document.getElementById('form-level').value = finalLevel;
+
+            const paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+            paymentModal.show();
+        }
+
+        // AJAX Request Submit Form tanpa reload halaman & Tampilkan Struk Resmi
+        function confirmCartPaymentSilently(event, formElement) {
+            event.preventDefault();
+
+            const name = document.getElementById('form-name').value;
+            const duration = document.getElementById('form-duration').value;
+            const level = document.getElementById('form-level').value;
+            const formattedPrice = document.getElementById('modal-checkout-price').innerText;
+
+            const randomInvoiceNum = "INV/CART/" + Math.floor(100000 + Math.random() * 900000);
+            const today = new Date();
+            const formattedDate = today.getDate() + ' ' + today.toLocaleString('id-ID', { month: 'short' }) + ' ' + today.getFullYear();
+
+            document.getElementById('rcpt-inv').innerText = randomInvoiceNum;
+            document.getElementById('rcpt-date').innerText = formattedDate;
+            document.getElementById('rcpt-item-name').innerText = name;
+            document.getElementById('rcpt-item-meta').innerText = level + " - " + duration + " Hari";
+            document.getElementById('rcpt-item-price').innerText = formattedPrice;
+
+            const formData = new FormData(formElement);
+
+            fetch(formElement.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(() => {
+                const paymentModalElement = document.getElementById('paymentModal');
+                const paymentModal = bootstrap.Modal.getInstance(paymentModalElement);
+                if (paymentModal) paymentModal.hide();
+
+                const receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+                receiptModal.show();
+            })
+            .catch(err => {
+                console.error("Gagal memproses keranjang:", err);
+                window.location.href = '/cart/clear?redirect=/my-subscriptions';
+            });
+        }
+
+        // Fitur Convert HTML ke file Dokumen PDF Resmi
+        function downloadCartReceiptPDF() {
+            const element = document.getElementById('print-area');
+            const options = {
+                margin:       12,
+                filename:     pdfFileName + '.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2.5, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a5', orientation: 'portrait' }
+            };
+            html2pdf().set(options).from(element).save();
+        }
+
+        // Hapus Session Keranjang dan Kembalikan ke Dashboard
+        function cleanCartAndRedirect() {
+            window.location.href = '/cart/clear?redirect=/my-subscriptions';
+        }
+    </script>
+</body>
+</html>

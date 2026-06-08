@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Akun - SubTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <style>
+        /* VARIABLE WARNA MATRICES SAMA DENGAN KATALOG/HOME */
+        :root {
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --input-bg: #ffffff;
+        }
+
+        [data-bs-theme="dark"] {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --input-bg: #0f172a;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* CARD REGISTER MODERN */
+        .register-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 420px;
+            transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* BRAND LOGO DESIGN */
+        .brand-logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #2563eb;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        /* STYLING INPUT & ICON */
+        .input-group-text {
+            background-color: var(--input-bg);
+            border-color: var(--border-color);
+            color: var(--text-muted);
+            border-top-left-radius: 12px;
+            border-bottom-left-radius: 12px;
+        }
+
+        .form-control {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-color: var(--border-color);
+            padding: 12px;
+            border-top-right-radius: 12px;
+            border-bottom-right-radius: 12px;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        /* BUTTONS */
+        .btn-register {
+            background: #2563eb;
+            border: none;
+            padding: 12px;
+            font-weight: 700;
+            border-radius: 12px;
+            transition: 0.2s;
+        }
+        .btn-register:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+        .btn-login-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .btn-login-link:hover {
+            text-decoration: underline;
+        }
+
+        /* PEMBATAL / SEPARATOR LINE */
+        .separator {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin: 20px 0;
+        }
+        .separator::before, .separator::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .separator:not(:empty)::before { margin-right: .5em; }
+        .separator:not(:empty)::after { margin-left: .5em; }
+
+        /* GOOGLE BUTTON CONTAINER WRAPPER */
+        .google-btn-container {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="register-card text-center">
+        <a href="#" class="brand-logo">
+            <i class="fa-solid fa-wallet"></i> SubTracker
+        </a>
+        
+        <h4 class="fw-bold mb-1">Daftar Akun</h4>
+        <p class="text-muted small mb-4">Mulai kelola semua pengeluaran langgananmu</p>
+
+        <form th:action="@{/register}" method="POST" class="text-start">
+            
+            <div class="mb-3">
+                <label class="form-label small fw-semibold text-secondary">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                    <input type="text" name="username" class="form-control" placeholder="Masukkan username baru" required autocomplete="off">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-semibold text-secondary">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                    <input type="password" name="password" class="form-control" placeholder="Buat password aman" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-register btn-primary w-100 mb-2 shadow-sm">
+                <i class="fa-solid fa-user-plus me-2"></i>Daftar Sekarang
+            </button>
+        </form>
+
+        <div class="separator">atau</div>
+
+        <div class="google-btn-container mb-3">
+            <div id="g_id_onload"
+                 data-client_id="YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
+                 data-context="signup"
+                 data-ux_mode="popup"
+                 data-login_uri="http://localhost:8081/login/oauth2/code/google"
+                 data-auto_prompt="false">
+            </div>
+
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-shape="pill"
+                 data-theme="outline"
+                 data-text="signup_with"
+                 data-size="large"
+                 data-logo_alignment="left"
+                 data-width="340">
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <span class="small text-muted">Sudah punya akun? </span>
+            <a href="/login" class="small btn-login-link">Kembali ke Login</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const html = document.documentElement;
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            
+            // Set tema dasar halaman
+            html.setAttribute('data-bs-theme', savedTheme);
+
+            // Menyesuaikan tema tombol Google secara dinamis
+            const googleDiv = document.querySelector('.g_id_signin');
+            if (googleDiv) {
+                if (savedTheme === 'dark') {
+                    googleDiv.setAttribute('data-theme', 'filled_blue');
+                } else {
+                    googleDiv.setAttribute('data-theme', 'outline');
+                }
+            }
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
